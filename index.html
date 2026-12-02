@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Control de Incidencias PRL</title>
+  <!-- Tailwind CSS para diseño responsivo móvil y escritorio -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF para generación de informes PDF profesionales en el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes slideUp {
+      from { transform: translate(-50%, 100%); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full max-w-full overflow-x-hidden pb-28">
+
+  <!-- BARRA SUPERIOR FIJA -->
+  <header class="sticky top-0 z-30 w-full bg-slate-900 text-white shadow-md">
+    <div class="max-w-3xl w-full mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold shadow-inner shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <h1 class="text-sm sm:text-lg font-extrabold leading-tight tracking-tight truncate">Incidencias PRL</h1>
+            <span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0">v1.0</span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-300 truncate">Prevención de Riesgos Laborales</p>
+        </div>
+      </div>
+
+      <!-- Botones rápidos de compartir, centro y respaldo -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button type="button" onclick="openShareModal()" title="Compartir o instalar aplicación" class="px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-white flex items-center gap-1 text-xs sm:text-sm font-extrabold shadow-xs whitespace-nowrap">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>Compartir</span>
+        </button>
+        <button type="button" onclick="toggleConfigPanel()" title="Datos del Centro" class="p-2 sm:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-slate-200 flex items-center gap-1 text-xs font-semibold shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span class="hidden sm:inline">Centro</span>
+        </button>
+        <button type="button" onclick="toggleBackupModal()" title="Compartir / Copia de seguridad" class="p-2 sm:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-slate-200 flex items-center gap-1 text-xs font-semibold shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="hidden sm:inline">Backup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl w-full mx-auto px-3 sm:px-4 pt-4 space-y-5 min-w-0">
+
+    <!-- PANEL PLEGABLE: DATOS DEL CENTRO / INFORME -->
+    <section id="config-panel" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden transition-all">
+      <button type="button" onclick="toggleConfigPanel()" class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-slate-50 hover:bg-slate-100 transition">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <span class="font-bold text-sm text-slate-800">Datos del Centro / Cabecera del Informe</span>
+        </div>
+        <svg id="config-chevron" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-500 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div id="config-body" class="p-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-3 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Centro / Tienda</label>
+          <input type="text" id="cfg-centro" placeholder="Ej. Tienda Centro" oninput="saveConfig()" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Delegado/a o Técnico PRL</label>
+          <input type="text" id="cfg-responsable" placeholder="Nombre y apellidos" oninput="saveConfig()" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha del Informe PDF</label>
+          <input type="date" id="cfg-fecha" oninput="saveConfig()" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white" />
+        </div>
+      </div>
+    </section>
+
+    <!-- RESUMEN DE CONTADORES -->
+    <section class="grid grid-cols-3 gap-2.5">
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm text-center">
+        <div id="stat-pendientes" class="text-2xl font-extrabold text-rose-600">0</div>
+        <div class="text-[11px] sm:text-xs font-semibold text-slate-600 uppercase tracking-wide">Pendientes</div>
+      </div>
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm text-center">
+        <div id="stat-comite" class="text-2xl font-extrabold text-amber-600">0</div>
+        <div class="text-[11px] sm:text-xs font-semibold text-slate-600 uppercase tracking-wide">En Comité</div>
+      </div>
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm text-center">
+        <div id="stat-subsanadas" class="text-2xl font-extrabold text-emerald-600">0</div>
+        <div class="text-[11px] sm:text-xs font-semibold text-slate-600 uppercase tracking-wide">Subsanadas</div>
+      </div>
+    </section>
+
+    <!-- FORMULARIO: NUEVA / EDITAR INCIDENCIA -->
+    <section id="form-card" class="bg-white rounded-2xl shadow-sm border-2 border-slate-200 p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="form-title" class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm">+</span>
+          Nueva Incidencia
+        </h2>
+        <button type="button" id="btn-cancel-edit" onclick="resetForm()" class="hidden text-xs font-bold text-rose-600 bg-rose-50 px-3 py-1.5 rounded-lg hover:bg-rose-100">
+          Cancelar edición
+        </button>
+      </div>
+
+      <input type="hidden" id="edit-id" value="" />
+
+      <!-- Zona / Ubicación + chips rápidos -->
+      <div>
+        <label for="inp-zona" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+          Zona / Ubicación (Orden de ruta) *
+        </label>
+        <input type="text" id="inp-zona" list="zonas-datalist" placeholder="Escribe o elige una zona de tu recorrido..." autocomplete="off" class="w-full px-3.5 py-3 text-base rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-slate-50 focus:bg-white transition" />
+        <datalist id="zonas-datalist"></datalist>
+        <div id="zona-chips-container" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-1"></div>
+      </div>
+
+      <!-- Descripción -->
+      <div>
+        <label for="inp-desc" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+          Descripción del problema *
+        </label>
+        <textarea id="inp-desc" rows="3" placeholder="Describe el riesgo o anomalía detectada (ej. Temperatura elevada en sala de ventas, o estado de los tirapalets numerados...)" class="w-full px-3.5 py-3 text-base rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-slate-50 focus:bg-white transition"></textarea>
+      </div>
+
+      <!-- Checkbox Comité -->
+      <label class="flex items-start gap-3 p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 cursor-pointer select-none active:bg-amber-100/70 transition">
+        <input type="checkbox" id="inp-comite" class="mt-0.5 w-5 h-5 rounded text-amber-600 focus:ring-amber-500 border-amber-400 shrink-0" />
+        <div>
+          <span class="block text-sm font-bold text-amber-950">Ya puesto en conocimiento del Comité</span>
+          <span class="block text-xs text-amber-800">Márcalo si es un problema persistente o reincidente ya comunicado previamente.</span>
+        </div>
+      </label>
+
+      <!-- Captura de fotos sin límite -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+            Fotografías (Opcional · Sin límite)
+          </label>
+          <span id="photo-counter-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">0 fotos</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-amber-500 cursor-pointer active:scale-95 transition text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-slate-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span class="text-xs sm:text-sm font-bold text-slate-800">Hacer Foto</span>
+            <span class="text-[11px] text-slate-500">Auto-encuadre 4:3</span>
+            <input type="file" id="inp-camera" accept="image/*" capture="environment" onchange="handleFiles(this.files)" class="hidden" />
+          </label>
+
+          <label class="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-sky-500 cursor-pointer active:scale-95 transition text-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-slate-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span class="text-xs sm:text-sm font-bold text-slate-800">Subir Varias</span>
+            <span class="text-[11px] text-slate-500">Desde galería (1, 5, 15...)</span>
+            <input type="file" id="inp-gallery" accept="image/*" multiple onchange="handleFiles(this.files)" class="hidden" />
+          </label>
+        </div>
+
+        <div id="processing-indicator" class="hidden items-center justify-center gap-2 py-2 text-xs font-semibold text-amber-700 bg-amber-50 rounded-xl">
+          <svg class="animate-spin h-4 w-4 text-amber-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+          <span>Encuadrando y optimizando fotografías...</span>
+        </div>
+
+        <div id="form-photos-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1"></div>
+      </div>
+
+      <button type="button" onclick="saveIncident()" class="w-full py-3.5 px-5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-base shadow-md flex items-center justify-center gap-2 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span id="btn-save-text">Guardar Incidencia</span>
+      </button>
+    </section>
+
+    <!-- BLOQUE 1: INCIDENCIAS PENDIENTES -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+            Incidencias Pendientes (Por Ruta)
+          </h2>
+          <p class="text-[11px] text-slate-500">Agrupadas por zona según el orden del recorrido · Usa ↑ ↓ para mover zonas</p>
+        </div>
+        <span id="label-count-pendientes" class="text-xs font-bold text-slate-500 shrink-0">0 registradas</span>
+      </div>
+
+      <div id="pending-list" class="space-y-4"></div>
+    </section>
+
+    <!-- BLOQUE 2: INCIDENCIAS SUBSANADAS -->
+    <section id="resolved-section" class="space-y-3 pt-4 border-t-2 border-dashed border-slate-300 hidden">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-base sm:text-lg font-extrabold text-emerald-900 flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          Incidencias Subsanadas
+        </h2>
+        <span id="label-count-resolved" class="text-xs font-bold text-emerald-700">0 resueltas</span>
+      </div>
+
+      <div id="resolved-list" class="space-y-3"></div>
+    </section>
+
+    <!-- OPCIONES DEL INFORME PDF Y LIMPIEZA -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+      <label class="flex items-center gap-2.5 text-sm font-semibold text-slate-700 cursor-pointer select-none">
+        <input type="checkbox" id="chk-include-resolved-pdf" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+        <span>Incluir anexo de incidencias subsanadas al final del PDF</span>
+      </label>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" onclick="confirmClearAll()" class="text-xs font-bold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-xl hover:bg-rose-50 transition">
+          Vaciar toda la lista
+        </button>
+        <div class="text-right space-y-0.5">
+          <p class="text-[11px] text-slate-400">Versión 1.0 · Guardado local en dispositivo</p>
+          <p class="text-[11px] font-semibold text-slate-600">Ideada por Eduardo UGT</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BARRA INFERIOR FIJA PARA GENERAR PDF -->
+  <div class="fixed bottom-0 inset-x-0 z-30 w-full bg-white/95 backdrop-blur border-t border-slate-200 px-3 sm:px-4 py-2.5 sm:py-3 shadow-lg">
+    <div class="max-w-3xl w-full mx-auto">
+      <button type="button" id="btn-generate-pdf" onclick="generatePDF()" class="w-full py-3 sm:py-3.5 px-4 sm:px-5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-extrabold text-xs sm:text-base shadow-md flex items-center justify-center gap-2 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span class="truncate">Generar Informe PDF Ordenado</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL COPIA DE SEGURIDAD / COMPARTIR ENTRE COMPAÑEROS -->
+  <div id="backup-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Compartir / Copia de Seguridad</h3>
+        <button type="button" onclick="toggleBackupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Tus incidencias y fotos se guardan automáticamente en este navegador. Si quieres pasar el parte a otro compañero de tienda para que continúe o lo revise, exporta un archivo <strong>.json</strong> y que él lo importe desde su móvil.
+      </p>
+      <div class="space-y-2.5 pt-1">
+        <button type="button" onclick="exportBackupJSON()" class="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+          <span>Descargar Copia (.json)</span>
+        </button>
+        <label class="w-full py-3 px-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-sky-500 bg-slate-50 text-slate-800 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+          <span>Importar Copia de un Compañero (.json)</span>
+          <input type="file" accept=".json,application/json" onchange="importBackupJSON(this.files[0]); this.value='';" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL COMPARTIR APLICACIÓN CON COMPAÑEROS -->
+  <div id="share-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold flex items-center justify-center text-sm">↗</span>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Compartir o Instalar App</h3>
+            <p class="text-[11px] text-slate-500">Acceso directo para compañeros y móvil</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeShareModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+        <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">Enlace de la aplicación</label>
+        <div class="flex items-center gap-2">
+          <input type="text" id="share-url-input" readonly onclick="this.select()" class="flex-1 min-w-0 px-3 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="button" onclick="copyAppLink()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs shrink-0 transition">
+            Copiar
+          </button>
+        </div>
+      </div>
+
+      <button type="button" id="btn-native-share" onclick="shareAppNative()" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-xs transition">
+        <span>Compartir enlace...</span>
+      </button>
+
+      <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-1">
+        <p class="text-xs font-extrabold text-amber-950">Instalar en el móvil (Acceso directo)</p>
+        <p class="text-[11px] text-amber-900 leading-relaxed">
+          Abre el enlace en <strong>Chrome</strong> (Android) o <strong>Safari</strong> (iPhone), pulsa el menú del navegador y selecciona <strong>"Añadir a pantalla de inicio"</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VISOR DE FOTO A PANTALLA COMPLETA -->
+  <div id="photo-modal" onclick="closePhotoModal()" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4">
+    <button type="button" onclick="closePhotoModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white font-bold flex items-center justify-center">✕</button>
+    <img id="photo-modal-img" src="" alt="Ampliación de fotografía" class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirmar acción</h3>
+      <p id="confirm-msg" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancelar</button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-xl border border-slate-700 whitespace-nowrap"></div>
+
+  <script>
+    const APP_VERSION = 'v1.0';
+    const DB_NAME = 'IncidenciasPRL_DB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'incidents';
+    const CONFIG_KEY = 'prl_config_v1';
+    const ROUTE_ORDER_KEY = 'prl_route_order_v1';
+
+    const DEFAULT_ZONES = [
+      'Almacén de Bazar',
+      'Patio',
+      'Muelles de Carga',
+      'Sala de Ventas',
+      'Cámaras / Frío',
+      'Vestuarios y Taquillas'
+    ];
+
+    let db = null;
+    let memoryIncidents = [];
+    let incidents = [];
+    let routeOrder = [];
+    let currentFormPhotos = [];
+    let confirmCallback = null;
+
+    function initDB() {
+      return new Promise((resolve) => {
+        try {
+          if (!('indexedDB' in window)) {
+            resolve(null);
+            return;
+          }
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+          request.onupgradeneeded = (event) => {
+            const database = event.target.result;
+            if (!database.objectStoreNames.contains(STORE_NAME)) {
+              const store = database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+              store.createIndex('createdAt', 'createdAt', { unique: false });
+            }
+          };
+          request.onsuccess = (event) => {
+            db = event.target.result;
+            resolve(db);
+          };
+          request.onerror = (event) => {
+            console.error('Error abriendo IndexedDB:', event.target.error);
+            resolve(null);
+          };
+        } catch (err) {
+          console.error('IndexedDB no disponible:', err);
+          resolve(null);
+        }
+      });
+    }
+
+    function normalizeZoneKey(zoneName) {
+      return (zoneName || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function loadRouteOrder() {
+      try {
+        const raw = localStorage.getItem(ROUTE_ORDER_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        routeOrder = Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        routeOrder = [];
+      }
+    }
+
+    function saveRouteOrder() {
+      try {
+        localStorage.setItem(ROUTE_ORDER_KEY, JSON.stringify(routeOrder));
+      } catch (e) {
+        console.error('No se pudo guardar el orden de ruta:', e);
+      }
+    }
+
+    function ensureZoneInRoute(zoneName) {
+      const key = normalizeZoneKey(zoneName);
+      if (!key) return;
+      if (!routeOrder.includes(key)) {
+        routeOrder.push(key);
+        saveRouteOrder();
+      }
+    }
+
+    function syncRouteOrderWithIncidents() {
+      incidents
+        .filter(i => !i.subsanada)
+        .sort((a, b) => a.createdAt - b.createdAt)
+        .forEach(item => {
+          const key = normalizeZoneKey(item.zona);
+          if (key && !routeOrder.includes(key)) {
+            routeOrder.push(key);
+          }
+        });
+      saveRouteOrder();
+    }
+
+    function moveZoneInRoute(zoneKey, direction) {
+      const idx = routeOrder.indexOf(zoneKey);
+      if (idx === -1) return;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= routeOrder.length) return;
+
+      const updated = [...routeOrder];
+      const [moved] = updated.splice(idx, 1);
+      updated.splice(targetIdx, 0, moved);
+      routeOrder = updated;
+      saveRouteOrder();
+      renderLists();
+      showToast('Orden de zona actualizado en la ruta');
+    }
+
+    function toggleConfigPanel() {
+      const body = document.getElementById('config-body');
+      const chevron = document.getElementById('config-chevron');
+      body.classList.toggle('hidden');
+      chevron.classList.toggle('rotate-180');
+    }
+
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
+        if (saved.centro) document.getElementById('cfg-centro').value = saved.centro;
+        if (saved.responsable) document.getElementById('cfg-responsable').value = saved.responsable;
+        if (saved.fecha) {
+          document.getElementById('cfg-fecha').value = saved.fecha;
+        } else {
+          document.getElementById('cfg-fecha').value = new Date().toISOString().split('T')[0];
+        }
+        updateHeaderSubtitle();
+      } catch (e) {
+        console.error('Error cargando configuración:', e);
+      }
+    }
+
+    function saveConfig() {
+      try {
+        const cfg = {
+          centro: document.getElementById('cfg-centro').value.trim(),
+          responsable: document.getElementById('cfg-responsable').value.trim(),
+          fecha: document.getElementById('cfg-fecha').value
+        };
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+      } catch (e) {
+        console.error('Error guardando configuración:', e);
+      }
+      updateHeaderSubtitle();
+    }
+
+    function updateHeaderSubtitle() {
+      const centro = document.getElementById('cfg-centro').value.trim();
+      const resp = document.getElementById('cfg-responsable').value.trim();
+      const sub = document.getElementById('header-subtitle');
+      if (centro && resp) {
+        sub.textContent = `${centro} · ${resp}`;
+      } else if (centro) {
+        sub.textContent = centro;
+      } else {
+        sub.textContent = 'Prevención de Riesgos Laborales';
+      }
+    }
+
+    async function handleFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const files = Array.from(fileList);
+      const indicator = document.getElementById('processing-indicator');
+      indicator.classList.remove('hidden');
+      indicator.classList.add('flex');
+
+      for (const file of files) {
+        try {
+          const framedDataUrl = await frameAndCompressImage(file, 960, 720, 0.82);
+          currentFormPhotos.push(framedDataUrl);
+        } catch (err) {
+          console.error('Error procesando imagen:', err);
+          showToast('No se pudo procesar una de las fotos');
+        }
+      }
+
+      indicator.classList.add('hidden');
+      indicator.classList.remove('flex');
+      renderFormPhotos();
+
+      document.getElementById('inp-camera').value = '';
+      document.getElementById('inp-gallery').value = '';
+    }
+
+    function frameAndCompressImage(file, targetW = 960, targetH = 720, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, targetW, targetH);
+
+            const srcW = img.width;
+            const srcH = img.height;
+            const srcRatio = srcW / srcH;
+            const targetRatio = targetW / targetH;
+
+            let drawW, drawH, offsetX, offsetY;
+
+            if (srcRatio > targetRatio) {
+              drawH = targetH;
+              drawW = targetH * srcRatio;
+              offsetX = (targetW - drawW) / 2;
+              offsetY = 0;
+            } else {
+              drawW = targetW;
+              drawH = targetW / srcRatio;
+              offsetX = 0;
+              offsetY = (targetH - drawH) / 2;
+            }
+
+            ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderFormPhotos() {
+      const container = document.getElementById('form-photos-preview');
+      const badge = document.getElementById('photo-counter-badge');
+      badge.textContent = `${currentFormPhotos.length} ${currentFormPhotos.length === 1 ? 'foto' : 'fotos'}`;
+
+      if (currentFormPhotos.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = currentFormPhotos.map((src, idx) => `
+        <div class="relative group rounded-xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[4/3] shadow-2xs">
+          <img src="${src}" alt="Foto ${idx + 1}" onclick="openPhotoModal('${src}')" class="w-full h-full object-cover cursor-pointer" />
+          <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">#${idx + 1}</span>
+          <button type="button" onclick="removeFormPhoto(${idx})" title="Quitar foto" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shadow">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeFormPhoto(index) {
+      currentFormPhotos.splice(index, 1);
+      renderFormPhotos();
+    }
+
+    function getAllIncidentsDB() {
+      return new Promise((resolve) => {
+        if (!db) {
+          resolve([...memoryIncidents]);
+          return;
+        }
+        try {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => {
+            memoryIncidents = req.result || [];
+            resolve([...memoryIncidents]);
+          };
+          req.onerror = () => resolve([...memoryIncidents]);
+        } catch (e) {
+          resolve([...memoryIncidents]);
+        }
+      });
+    }
+
+    function putIncidentDB(incident) {
+      return new Promise((resolve) => {
+        const idx = memoryIncidents.findIndex(i => i.id === incident.id);
+        if (idx >= 0) memoryIncidents[idx] = incident;
+        else memoryIncidents.push(incident);
+
+        if (!db) {
+          resolve();
+          return;
+        }
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.put(incident);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    function deleteIncidentDB(id) {
+      return new Promise((resolve) => {
+        memoryIncidents = memoryIncidents.filter(i => i.id !== id);
+        if (!db) {
+          resolve();
+          return;
+        }
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.delete(id);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    function clearAllIncidentsDB() {
+      return new Promise((resolve) => {
+        memoryIncidents = [];
+        if (!db) {
+          resolve();
+          return;
+        }
+        try {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          const req = store.clear();
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    async function loadAllIncidents() {
+      incidents = await getAllIncidentsDB();
+      syncRouteOrderWithIncidents();
+      renderZoneSuggestions();
+      renderLists();
+    }
+
+    async function saveIncident() {
+      const zonaInput = document.getElementById('inp-zona');
+      const descInput = document.getElementById('inp-desc');
+      const comiteInput = document.getElementById('inp-comite');
+      const editIdInput = document.getElementById('edit-id');
+
+      const zona = zonaInput.value.trim().replace(/\s+/g, ' ');
+      const descripcion = descInput.value.trim();
+      const comite = comiteInput.checked;
+      const editId = editIdInput.value;
+
+      if (!zona) {
+        showToast('Indica la zona o ubicación de la incidencia');
+        zonaInput.focus();
+        return;
+      }
+      if (!descripcion) {
+        showToast('Escribe una descripción del problema');
+        descInput.focus();
+        return;
+      }
+
+      ensureZoneInRoute(zona);
+
+      if (editId) {
+        const existing = incidents.find(i => i.id === editId);
+        if (existing) {
+          const updated = {
+            ...existing,
+            zona,
+            descripcion,
+            comite,
+            fotos: [...currentFormPhotos],
+            updatedAt: Date.now()
+          };
+          await putIncidentDB(updated);
+          showToast('Incidencia actualizada y reordenada en su zona');
+        }
+      } else {
+        const now = Date.now();
+        const newIncident = {
+          id: 'inc_' + now + '_' + Math.random().toString(36).substring(2, 7),
+          zona,
+          descripcion,
+          comite,
+          fotos: [...currentFormPhotos],
+          subsanada: false,
+          createdAt: now,
+          fechaTexto: formatDateTime(now),
+          resolvedAt: null,
+          fechaSubsanada: null
+        };
+        await putIncidentDB(newIncident);
+        showToast('Incidencia guardada dentro de su zona de ruta');
+      }
+
+      resetForm();
+      await loadAllIncidents();
+    }
+
+    function editIncident(id) {
+      const item = incidents.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('inp-zona').value = item.zona;
+      document.getElementById('inp-desc').value = item.descripcion;
+      document.getElementById('inp-comite').checked = Boolean(item.comite);
+      currentFormPhotos = Array.isArray(item.fotos) ? [...item.fotos] : [];
+
+      document.getElementById('form-title').innerHTML = `
+        <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center text-sm font-extrabold">✎</span>
+        Editando Incidencia
+      `;
+      document.getElementById('btn-save-text').textContent = 'Guardar Cambios';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('form-card').classList.add('border-amber-400');
+
+      renderFormPhotos();
+      document.getElementById('form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetForm() {
+      document.getElementById('edit-id').value = '';
+      document.getElementById('inp-desc').value = '';
+      document.getElementById('inp-comite').checked = false;
+      currentFormPhotos = [];
+
+      document.getElementById('form-title').innerHTML = `
+        <span class="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm">+</span>
+        Nueva Incidencia
+      `;
+      document.getElementById('btn-save-text').textContent = 'Guardar Incidencia';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      document.getElementById('form-card').classList.remove('border-amber-400');
+
+      renderFormPhotos();
+    }
+
+    async function toggleComite(id) {
+      const item = incidents.find(i => i.id === id);
+      if (!item) return;
+      item.comite = !item.comite;
+      await putIncidentDB(item);
+      await loadAllIncidents();
+      showToast(item.comite ? 'Marcada como puesta en conocimiento del Comité' : 'Marca de Comité retirada');
+    }
+
+    async function toggleSubsanada(id) {
+      const item = incidents.find(i => i.id === id);
+      if (!item) return;
+
+      if (!item.subsanada) {
+        const now = Date.now();
+        item.subsanada = true;
+        item.resolvedAt = now;
+        item.fechaSubsanada = formatDateTime(now);
+        await putIncidentDB(item);
+        await loadAllIncidents();
+        showToast('Incidencia movida a Subsanadas y pendientes renumeradas');
+      } else {
+        item.subsanada = false;
+        item.resolvedAt = null;
+        item.fechaSubsanada = null;
+        ensureZoneInRoute(item.zona);
+        await putIncidentDB(item);
+        await loadAllIncidents();
+        showToast('Incidencia reabierta en su zona de ruta');
+      }
+    }
+
+    function confirmDeleteIncident(id) {
+      const item = incidents.find(i => i.id === id);
+      if (!item) return;
+      openConfirmModal(
+        'Eliminar incidencia',
+        `¿Seguro que quieres borrar esta incidencia de "${item.zona}"? Esta acción no se puede deshacer.`,
+        async () => {
+          await deleteIncidentDB(id);
+          await loadAllIncidents();
+          showToast('Incidencia eliminada');
+        }
+      );
+    }
+
+    function confirmClearAll() {
+      if (incidents.length === 0) {
+        showToast('La lista ya está vacía');
+        return;
+      }
+      openConfirmModal(
+        'Vaciar toda la lista',
+        'Se borrarán todas las incidencias pendientes y subsanadas de este dispositivo. Asegúrate de haber generado o exportado el informe si lo necesitas.',
+        async () => {
+          await clearAllIncidentsDB();
+          routeOrder = [];
+          saveRouteOrder();
+          await loadAllIncidents();
+          showToast('Lista vaciada por completo');
+        }
+      );
+    }
+
+    function getGroupedPendingByRoute() {
+      const pending = incidents
+        .filter(i => !i.subsanada)
+        .sort((a, b) => a.createdAt - b.createdAt);
+
+      const groupsMap = new Map();
+
+      for (const item of pending) {
+        const key = normalizeZoneKey(item.zona);
+        if (!groupsMap.has(key)) {
+          groupsMap.set(key, {
+            key,
+            displayName: item.zona,
+            items: []
+          });
+        }
+        groupsMap.get(key).items.push(item);
+      }
+
+      const orderedGroups = [];
+      for (const key of routeOrder) {
+        if (groupsMap.has(key)) {
+          orderedGroups.push(groupsMap.get(key));
+          groupsMap.delete(key);
+        }
+      }
+      for (const group of groupsMap.values()) {
+        orderedGroups.push(group);
+      }
+
+      let runningNumber = 1;
+      for (const group of orderedGroups) {
+        for (const item of group.items) {
+          item._routeNumber = runningNumber++;
+        }
+      }
+
+      return orderedGroups;
+    }
+
+    function renderZoneSuggestions() {
+      const datalist = document.getElementById('zonas-datalist');
+      const chipsContainer = document.getElementById('zona-chips-container');
+
+      const seenKeys = new Set();
+      const usedZones = [];
+
+      for (const key of routeOrder) {
+        const match = incidents.find(i => normalizeZoneKey(i.zona) === key);
+        if (match && !seenKeys.has(key)) {
+          seenKeys.add(key);
+          usedZones.push(match.zona);
+        }
+      }
+
+      for (const item of incidents) {
+        const key = normalizeZoneKey(item.zona);
+        if (key && !seenKeys.has(key)) {
+          seenKeys.add(key);
+          usedZones.push(item.zona);
+        }
+      }
+
+      const suggestions = usedZones.length > 0 ? usedZones : DEFAULT_ZONES;
+
+      datalist.innerHTML = suggestions
+        .map(z => `<option value="${escapeHtml(z)}"></option>`)
+        .join('');
+
+      chipsContainer.innerHTML = suggestions.map(z => {
+        const isActiveInRoute = usedZones.includes(z);
+        const styleClass = isActiveInRoute
+          ? 'bg-amber-100 text-amber-950 border-amber-300 font-bold'
+          : 'bg-slate-100 text-slate-700 border-slate-200 font-semibold';
+        return `
+          <button type="button" onclick="selectZoneChip('${escapeHtml(z.replace(/'/g, "\\'"))}')" class="px-2.5 py-1 rounded-full border text-xs whitespace-nowrap shrink-0 active:scale-95 transition ${styleClass}">
+            ${isActiveInRoute ? '• ' : ''}${escapeHtml(z)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectZoneChip(zoneName) {
+      const inp = document.getElementById('inp-zona');
+      inp.value = zoneName;
+      inp.focus();
+    }
+
+    function renderLists() {
+      const groupedGroups = getGroupedPendingByRoute();
+      const pending = groupedGroups.flatMap(g => g.items);
+      const resolved = incidents
+        .filter(i => i.subsanada)
+        .sort((a, b) => (a.resolvedAt || a.createdAt) - (b.resolvedAt || b.createdAt));
+
+      document.getElementById('stat-pendientes').textContent = pending.length;
+      document.getElementById('stat-comite').textContent = pending.filter(i => i.comite).length;
+      document.getElementById('stat-subsanadas').textContent = resolved.length;
+      document.getElementById('label-count-pendientes').textContent = `${pending.length} ${pending.length === 1 ? 'pendiente' : 'pendientes'}`;
+
+      const pendingListEl = document.getElementById('pending-list');
+
+      if (groupedGroups.length === 0) {
+        pendingListEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-1.5">
+            <p class="text-sm font-bold text-slate-700">No hay incidencias pendientes</p>
+            <p class="text-xs text-slate-500">Usa el formulario de arriba para registrar la primera incidencia de tu recorrido.</p>
+          </div>
+        `;
+      } else {
+        pendingListEl.innerHTML = groupedGroups.map((group, gIdx) => {
+          const isFirst = gIdx === 0;
+          const isLast = gIdx === groupedGroups.length - 1;
+          const safeKey = group.key.replace(/'/g, "\\'");
+
+          const itemsHtml = group.items.map((item) => {
+            const displayNum = item._routeNumber;
+            const hasPhotos = Array.isArray(item.fotos) && item.fotos.length > 0;
+
+            return `
+              <article class="bg-white rounded-2xl border ${item.comite ? 'border-amber-300' : 'border-slate-200'} shadow-2xs p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="min-w-[2.25rem] h-9 px-2 rounded-xl bg-slate-900 text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+                      #${displayNum}
+                    </span>
+                    <div class="min-w-0">
+                      <h4 class="font-extrabold text-slate-900 text-sm sm:text-base truncate">${escapeHtml(item.zona)}</h4>
+                      <p class="text-[11px] text-slate-500">${escapeHtml(item.fechaTexto)}</p>
+                    </div>
+                  </div>
+
+                  ${item.comite ? `
+                    <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold shrink-0">
+                      En Comité
+                    </span>
+                  ` : `
+                    <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold shrink-0">
+                      Nueva
+                    </span>
+                  `}
+                </div>
+
+                <p class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.descripcion)}</p>
+
+                ${hasPhotos ? `
+                  <div class="space-y-1.5">
+                    <div class="text-[11px] font-bold text-slate-500">
+                      ${item.fotos.length} ${item.fotos.length === 1 ? 'fotografía adjunta' : 'fotografías adjuntas'}
+                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                      ${item.fotos.map((src, pIdx) => `
+                        <div class="relative rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
+                          <img src="${src}" onclick="openPhotoModal('${src}')" alt="Foto ${pIdx + 1}" class="w-full h-full object-cover cursor-pointer hover:scale-105 transition" />
+                          <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-bold">${pIdx + 1}/${item.fotos.length}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : `
+                  <div class="text-[11px] italic text-slate-400">Sin fotografías adjuntas</div>
+                `}
+
+                <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onclick="toggleSubsanada('${item.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 shadow-2xs transition">
+                    <span>✓ Subsanada</span>
+                  </button>
+
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleComite('${item.id}')" class="px-2.5 py-2 rounded-xl border ${item.comite ? 'border-amber-400 bg-amber-100 text-amber-950' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'} font-bold text-xs transition">
+                      ${item.comite ? 'En Comité ✓' : 'A Comité'}
+                    </button>
+                    <button type="button" onclick="editIncident('${item.id}')" title="Editar incidencia" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition">
+                      Editar
+                    </button>
+                    <button type="button" onclick="confirmDeleteIncident('${item.id}')" title="Eliminar incidencia" class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 text-rose-600 transition">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+
+          return `
+            <div class="bg-slate-200/60 rounded-2xl p-2.5 sm:p-3 border border-slate-300/80 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 px-1.5 py-1">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-800 text-amber-400 font-extrabold text-[11px] uppercase tracking-wider shrink-0">
+                    Zona ${gIdx + 1}
+                  </span>
+                  <h3 class="font-extrabold text-slate-900 text-sm sm:text-base truncate">
+                    ${escapeHtml(group.displayName)}
+                  </h3>
+                  <span class="text-xs font-semibold text-slate-500 shrink-0">
+                    (${group.items.length})
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="moveZoneInRoute('${safeKey}', -1)" ${isFirst ? 'disabled' : ''} title="Subir zona en la ruta" class="w-8 h-8 rounded-lg bg-white border border-slate-300 text-slate-800 font-extrabold text-sm flex items-center justify-center shadow-2xs hover:bg-slate-100 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition">
+                    ↑
+                  </button>
+                  <button type="button" onclick="moveZoneInRoute('${safeKey}', 1)" ${isLast ? 'disabled' : ''} title="Bajar zona en la ruta" class="w-8 h-8 rounded-lg bg-white border border-slate-300 text-slate-800 font-extrabold text-sm flex items-center justify-center shadow-2xs hover:bg-slate-100 active:scale-95 disabled:opacity-35 disabled:pointer-events-none transition">
+                    ↓
+                  </button>
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                ${itemsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const resolvedSection = document.getElementById('resolved-section');
+      const resolvedList = document.getElementById('resolved-list');
+      document.getElementById('label-count-resolved').textContent = `${resolved.length} ${resolved.length === 1 ? 'resuelta' : 'resueltas'}`;
+
+      if (resolved.length === 0) {
+        resolvedSection.classList.add('hidden');
+        resolvedList.innerHTML = '';
+      } else {
+        resolvedSection.classList.remove('hidden');
+        resolvedList.innerHTML = resolved.map((item, idx) => {
+          const sNum = idx + 1;
+          return `
+            <article class="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-4 space-y-2.5 opacity-95">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 h-8 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+                    S-${sNum}
+                  </span>
+                  <div>
+                    <h3 class="font-bold text-slate-800 text-sm line-through decoration-emerald-600/60">${escapeHtml(item.zona)}</h3>
+                    <p class="text-[11px] text-slate-600">Detectada: ${escapeHtml(item.fechaTexto)}</p>
+                    <p class="text-[11px] font-bold text-emerald-800">✓ Subsanada: ${escapeHtml(item.fechaSubsanada || '')}</p>
+                  </div>
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+                  Subsanada
+                </span>
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-700 whitespace-pre-line bg-white/80 p-2.5 rounded-xl border border-emerald-100">${escapeHtml(item.descripcion)}</p>
+
+              ${(item.fotos && item.fotos.length > 0) ? `
+                <div class="flex items-center gap-2 overflow-x-auto pt-1">
+                  ${item.fotos.map((src, pIdx) => `
+                    <img src="${src}" onclick="openPhotoModal('${src}')" class="w-16 h-12 rounded-lg object-cover border border-emerald-200 cursor-pointer shrink-0" alt="Foto ${pIdx + 1}" />
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              <div class="pt-1 flex items-center justify-end gap-2">
+                <button type="button" onclick="toggleSubsanada('${item.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition">
+                  ↺ Reabrir en pendientes
+                </button>
+                <button type="button" onclick="confirmDeleteIncident('${item.id}')" title="Eliminar" class="p-1.5 rounded-xl bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleBackupModal() {
+      const modal = document.getElementById('backup-modal');
+      if (modal.classList.contains('hidden')) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function getShareableAppUrl() {
+      const currentHref = window.location.href || '';
+      if (currentHref.startsWith('http://') || currentHref.startsWith('https://')) {
+        return currentHref;
+      }
+      return 'https://eduardo-ugt.github.io/incidencias-prl/';
+    }
+
+    function openShareModal() {
+      const modal = document.getElementById('share-modal');
+      const input = document.getElementById('share-url-input');
+      const nativeBtn = document.getElementById('btn-native-share');
+
+      input.value = getShareableAppUrl();
+      if (nativeBtn) {
+        nativeBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeShareModal() {
+      const modal = document.getElementById('share-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function shareAppNative() {
+      const url = getShareableAppUrl();
+      const centro = document.getElementById('cfg-centro').value.trim();
+      const title = centro ? `Control de Incidencias PRL · ${centro}` : 'Control de Incidencias PRL';
+      const text = 'Aplicación para registrar incidencias de Prevención de Riesgos Laborales con fotos, zonas de ruta y exportación a PDF.';
+
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, text, url });
+          showToast('Enlace compartido');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            return;
+          }
+        }
+      }
+      copyAppLink();
+    }
+
+    function copyAppLink() {
+      const input = document.getElementById('share-url-input');
+      const url = input ? input.value : getShareableAppUrl();
+
+      try {
+        const tempInput = document.createElement('input');
+        tempInput.value = url;
+        tempInput.setAttribute('readonly', '');
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.focus();
+        tempInput.select();
+        tempInput.setSelectionRange(0, url.length);
+        const copied = document.execCommand('copy');
+        document.body.removeChild(tempInput);
+
+        if (copied) {
+          showToast('Enlace copiado al portapapeles');
+          return;
+        }
+      } catch (err) {
+        console.error('Error copiando enlace:', err);
+      }
+
+      if (input) {
+        input.focus();
+        input.select();
+      }
+      showToast('Enlace listo para copiar');
+    }
+
+    function exportBackupJSON() {
+      if (incidents.length === 0) {
+        showToast('No hay incidencias para exportar');
+        return;
+      }
+      const payload = {
+        app: 'Control_Incidencias_PRL',
+        version: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        config: {
+          centro: document.getElementById('cfg-centro').value.trim(),
+          responsable: document.getElementById('cfg-responsable').value.trim(),
+          fecha: document.getElementById('cfg-fecha').value
+        },
+        routeOrder: routeOrder,
+        incidents: incidents
+      };
+
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const centroSlug = (payload.config.centro || 'PRL').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const dateSlug = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `Copia_Incidencias_${centroSlug}_${dateSlug}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Copia descargada. Ya puedes enviarla por WhatsApp/Email');
+    }
+
+    function importBackupJSON(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!data || !Array.isArray(data.incidents)) {
+            showToast('El archivo seleccionado no es válido');
+            return;
+          }
+          if (Array.isArray(data.routeOrder)) {
+            for (const key of data.routeOrder) {
+              if (key && !routeOrder.includes(key)) {
+                routeOrder.push(key);
+              }
+            }
+            saveRouteOrder();
+          }
+          for (const item of data.incidents) {
+            if (item.id && item.zona && item.descripcion) {
+              await putIncidentDB(item);
+            }
+          }
+          if (data.config) {
+            if (data.config.centro && !document.getElementById('cfg-centro').value) {
+              document.getElementById('cfg-centro').value = data.config.centro;
+            }
+            if (data.config.responsable && !document.getElementById('cfg-responsable').value) {
+              document.getElementById('cfg-responsable').value = data.config.responsable;
+            }
+            saveConfig();
+          }
+          await loadAllIncidents();
+          toggleBackupModal();
+          showToast(`Se han cargado ${data.incidents.length} incidencia(s)`);
+        } catch (err) {
+          console.error(err);
+          showToast('Error al leer el archivo de copia');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function generatePDF() {
+      const groupedGroups = getGroupedPendingByRoute();
+      const pending = groupedGroups.flatMap(g => g.items);
+      const resolved = incidents
+        .filter(i => i.subsanada)
+        .sort((a, b) => (a.resolvedAt || a.createdAt) - (b.resolvedAt || b.createdAt));
+      const includeResolved = document.getElementById('chk-include-resolved-pdf').checked;
+
+      if (pending.length === 0 && (!includeResolved || resolved.length === 0)) {
+        showToast('No hay incidencias registradas para generar el PDF');
+        return;
+      }
+
+      const btn = document.getElementById('btn-generate-pdf');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Maquetando Informe PDF...</span>';
+
+      await new Promise(r => setTimeout(r, 60));
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const margin = 14;
+        const contentW = pageW - margin * 2;
+        const bottomLimit = pageH - 16;
+
+        const centro = document.getElementById('cfg-centro').value.trim() || 'No especificado';
+        const responsable = document.getElementById('cfg-responsable').value.trim() || 'Delegado/a PRL';
+        const fechaRaw = document.getElementById('cfg-fecha').value;
+        const fechaInforme = fechaRaw ? fechaRaw.split('-').reverse().join('/') : new Date().toLocaleDateString('es-ES');
+
+        let y = 14;
+
+        doc.setFillColor(15, 23, 42);
+        doc.roundedRect(margin, y, contentW, 26, 3, 3, 'F');
+
+        doc.setFillColor(245, 158, 11);
+        doc.rect(margin, y, 4, 26, 'F');
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(15);
+        doc.text('INFORME DE INCIDENCIAS - PREVENCIÓN DE RIESGOS LABORALES', margin + 8, y + 9);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(226, 232, 240);
+        doc.text(`Centro / Tienda: ${centro}`, margin + 8, y + 16);
+        doc.text(`Responsable / Delegado PRL: ${responsable}   |   Fecha: ${fechaInforme}`, margin + 8, y + 22);
+
+        y += 31;
+
+        const comiteCount = pending.filter(i => i.comite).length;
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(margin, y, contentW, 11, 2, 2, 'FD');
+
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(185, 28, 28);
+        doc.text(`Pendientes: ${pending.length} (${groupedGroups.length} zonas)`, margin + 5, y + 7);
+
+        doc.setTextColor(180, 83, 9);
+        doc.text(`Ya comunicadas al Comité: ${comiteCount}`, margin + 68, y + 7);
+
+        doc.setTextColor(4, 120, 87);
+        doc.text(`Subsanadas: ${resolved.length}`, margin + 142, y + 7);
+
+        y += 17;
+
+        if (groupedGroups.length > 0) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text('1. INCIDENCIAS PENDIENTES (AGRUPADAS POR RECORRIDO / ZONA)', margin, y);
+          y += 6;
+
+          for (let gIdx = 0; gIdx < groupedGroups.length; gIdx++) {
+            const group = groupedGroups[gIdx];
+
+            if (y + 32 > bottomLimit) {
+              doc.addPage();
+              y = 15;
+            }
+
+            doc.setFillColor(30, 41, 59);
+            doc.roundedRect(margin, y, contentW, 8.5, 1.5, 1.5, 'F');
+            doc.setFillColor(245, 158, 11);
+            doc.rect(margin, y, 3, 8.5, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10);
+            doc.setTextColor(255, 255, 255);
+            doc.text(`ZONA ${gIdx + 1}: ${group.displayName.toUpperCase()}`, margin + 6, y + 5.7);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.5);
+            doc.setTextColor(203, 213, 225);
+            doc.text(
+              `${group.items.length} ${group.items.length === 1 ? 'incidencia' : 'incidencias'}`,
+              pageW - margin - 4,
+              y + 5.7,
+              { align: 'right' }
+            );
+
+            y += 11;
+
+            for (let idx = 0; idx < group.items.length; idx++) {
+              const item = group.items[idx];
+              const num = item._routeNumber;
+
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(9.5);
+              const descLines = doc.splitTextToSize(item.descripcion, contentW - 8);
+              const textBlockH = descLines.length * 4.6;
+              const headerBlockH = 11;
+              const minRequiredH = headerBlockH + textBlockH + 8;
+
+              if (y + minRequiredH > bottomLimit) {
+                doc.addPage();
+                y = 15;
+              }
+
+              doc.setFillColor(241, 245, 249);
+              doc.setDrawColor(203, 213, 225);
+              doc.roundedRect(margin, y, contentW, 9.5, 1.5, 1.5, 'FD');
+
+              doc.setFillColor(15, 23, 42);
+              doc.roundedRect(margin + 2, y + 1.3, 13, 6.8, 1, 1, 'F');
+              doc.setTextColor(255, 255, 255);
+              doc.setFont('helvetica', 'bold');
+              doc.setFontSize(9.5);
+              doc.text(`#${num}`, margin + 8.5, y + 6, { align: 'center' });
+
+              doc.setTextColor(15, 23, 42);
+              doc.setFontSize(9.5);
+              const zonaTrunc = item.zona.length > 42 ? item.zona.substring(0, 42) + '...' : item.zona;
+              doc.text(zonaTrunc, margin + 18, y + 6);
+
+              if (item.comite) {
+                doc.setFillColor(254, 243, 199);
+                doc.setDrawColor(245, 158, 11);
+                doc.roundedRect(pageW - margin - 54, y + 1.3, 52, 6.8, 1, 1, 'FD');
+                doc.setTextColor(146, 64, 14);
+                doc.setFontSize(7.5);
+                doc.text('YA COMUNICADO AL COMITÉ', pageW - margin - 28, y + 5.8, { align: 'center' });
+              } else {
+                doc.setTextColor(100, 116, 139);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                doc.text(item.fechaTexto, pageW - margin - 3, y + 6, { align: 'right' });
+              }
+
+              y += 11.5;
+
+              if (item.comite) {
+                doc.setFont('helvetica', 'italic');
+                doc.setFontSize(8);
+                doc.setTextColor(100, 116, 139);
+                doc.text(`Fecha de detección: ${item.fechaTexto}`, margin + 2, y + 2);
+                y += 5;
+              }
+
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(9.5);
+              doc.setTextColor(30, 41, 59);
+              doc.text(descLines, margin + 2, y + 3);
+              y += textBlockH + 4;
+
+              if (item.fotos && item.fotos.length > 0) {
+                const gap = 4;
+                const colW = (contentW - gap) / 2;
+                const imgH = colW * 0.75;
+
+                for (let p = 0; p < item.fotos.length; p += 2) {
+                  if (y + imgH + 6 > bottomLimit) {
+                    doc.addPage();
+                    y = 15;
+                  }
+
+                  doc.addImage(item.fotos[p], 'JPEG', margin, y, colW, imgH);
+                  doc.setDrawColor(203, 213, 225);
+                  doc.rect(margin, y, colW, imgH);
+                  doc.setFontSize(7.5);
+                  doc.setTextColor(100, 116, 139);
+                  doc.text(`Foto ${p + 1} de ${item.fotos.length}`, margin + 1, y + imgH + 3.5);
+
+                  if (p + 1 < item.fotos.length) {
+                    const xRight = margin + colW + gap;
+                    doc.addImage(item.fotos[p + 1], 'JPEG', xRight, y, colW, imgH);
+                    doc.rect(xRight, y, colW, imgH);
+                    doc.text(`Foto ${p + 2} de ${item.fotos.length}`, xRight + 1, y + imgH + 3.5);
+                  }
+
+                  y += imgH + 7;
+                }
+              }
+
+              doc.setDrawColor(226, 232, 240);
+              doc.line(margin, y, pageW - margin, y);
+              y += 5;
+            }
+
+            y += 2;
+          }
+        }
+
+        if (includeResolved && resolved.length > 0) {
+          if (y + 30 > bottomLimit) {
+            doc.addPage();
+            y = 15;
+          } else {
+            y += 4;
+          }
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11.5);
+          doc.setTextColor(4, 120, 87);
+          doc.text('2. INCIDENCIAS SUBSANADAS / RESUELTAS', margin, y);
+          y += 5;
+
+          for (let idx = 0; idx < resolved.length; idx++) {
+            const item = resolved[idx];
+            const sNum = idx + 1;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            const descLines = doc.splitTextToSize(item.descripcion, contentW - 8);
+            const blockH = 14 + descLines.length * 4.3;
+
+            if (y + blockH > bottomLimit) {
+              doc.addPage();
+              y = 15;
+            }
+
+            doc.setFillColor(236, 253, 245);
+            doc.setDrawColor(167, 243, 208);
+            doc.roundedRect(margin, y, contentW, blockH, 2, 2, 'FD');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(6, 95, 70);
+            doc.text(`S-${sNum} | ${item.zona}`, margin + 3, y + 5.5);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(5, 150, 105);
+            doc.text(`Detectada: ${item.fechaTexto}  ·  Subsanada: ${item.fechaSubsanada || ''}`, margin + 3, y + 10);
+
+            doc.setTextColor(51, 65, 85);
+            doc.setFontSize(9);
+            doc.text(descLines, margin + 3, y + 15);
+
+            y += blockH + 4;
+          }
+        }
+
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          doc.setPage(i);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(148, 163, 184);
+          doc.text(
+            `Informe PRL (${APP_VERSION}) · ${centro} · Página ${i} de ${totalPages}`,
+            pageW / 2,
+            pageH - 8,
+            { align: 'center' }
+          );
+        }
+
+        const centroFile = (centro === 'No especificado' ? 'Centro' : centro).replace(/[^a-zA-Z0-9_-]/g, '_');
+        const dateFile = fechaRaw || new Date().toISOString().split('T')[0];
+        doc.save(`Informe_Incidencias_PRL_${centroFile}_${dateFile}.pdf`);
+        showToast('Informe PDF generado y descargado');
+      } catch (err) {
+        console.error('Error generando PDF:', err);
+        showToast('Hubo un error al generar el PDF');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    function openPhotoModal(src) {
+      const modal = document.getElementById('photo-modal');
+      document.getElementById('photo-modal-img').src = src;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePhotoModal() {
+      const modal = document.getElementById('photo-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('photo-modal-img').src = '';
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', async () => {
+      if (confirmCallback) {
+        await confirmCallback();
+      }
+      closeConfirmModal();
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden', 'toast-enter');
+      void toast.offsetWidth;
+      toast.classList.add('toast-enter');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3000);
+    }
+
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = d.getFullYear();
+      const hours = String(d.getHours()).padStart(2, '0');
+      const mins = String(d.getMinutes()).padStart(2, '0');
+      return `${day}/${month}/${year} ${hours}:${mins}`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        loadConfig();
+        loadRouteOrder();
+        renderZoneSuggestions();
+        renderLists();
+        await initDB();
+        await loadAllIncidents();
+      } catch (err) {
+        console.error('Error al iniciar la aplicación:', err);
+        renderZoneSuggestions();
+        renderLists();
+      }
+    });
+  </script>
+</body>
+</html>
